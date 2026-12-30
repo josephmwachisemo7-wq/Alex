@@ -164,6 +164,38 @@ class OnlineAlexAiService {
         createStarterOpenerModel(FALLBACK_MODEL, ThinkingLevel.MINIMAL)
     }
 
+    private val styledRepliesSchema = Schema.obj(
+        properties = mapOf(
+            "analysis" to Schema.string(description = "One concise sentence reading the tone of the message she sent."),
+            "replies" to Schema.array(
+                items = Schema.string(),
+                description = "Exactly 3 distinct, natural, respectful reply options matching the requested style."
+            )
+        )
+    )
+
+    private fun createStyledRepliesModel(modelName: String, level: ThinkingLevel): GenerativeModel =
+        Firebase.ai.generativeModel(
+            modelName = modelName,
+            generationConfig = generationConfig {
+                responseMimeType = "application/json"
+                responseSchema = styledRepliesSchema
+                maxOutputTokens = 4096
+                thinkingConfig = thinkingConfig {
+                    thinkingLevel = level
+                }
+            },
+            systemInstruction = content { text(COACH_SYSTEM_INSTRUCTION) }
+        )
+
+    private val primaryStyledRepliesModel by lazy {
+        createStyledRepliesModel(PRIMARY_MODEL, ThinkingLevel.LOW)
+    }
+
+    private val fallbackStyledRepliesModel by lazy {
+        createStyledRepliesModel(FALLBACK_MODEL, ThinkingLevel.MINIMAL)
+    }
+
     private fun isTransientAiFailure(e: Exception): Boolean {
         if (e is RequestTimeoutException || e is QuotaExceededException) return true
         if (e is ServerException) {
@@ -431,6 +463,59 @@ class OnlineAlexAiService {
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "Online opener generation failed", e)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun generateThreeStyledReplies(
+        messageReceived: String,
+        style: String
+    ): Result<ReplyAnalysisResult> {
+        return try {
+            val prompt = """
+                A girl sent this message: "$messageReceived"
+                Requested response style: $style
+
+                Analyze her message in 1 short sentence and return JSON with exactly 3 distinct, natural, respectful reply options in the $style style.
+            """.trimIndent()
+
+            val jsonText = runWithFallback(primaryStyledRepliesModel, fallbackStyledRepliesModel) { model ->
+                val buffer = StringBuilder()
+                model.generateContentStream(prompt).collect { chunk ->
+                    buffer.append(chunk.text.orEmpty())
+                }
+                buffer.toString()
+            }
+
+            if (jsonText.isBlank()) {
+                return Result.failure(IllegalStateException("Online AI returned empty replies."))
+            }
+
+            val json = JSONObject(jsonText)
+            val arr = json.getJSONArray("replies")
+            val options = (0 until arr.length())
+                .map { arr.getString(it) }
+                .filter { it.isNotBlank() }
+                .take(3)
+
+            if (options.isEmpty()) {
+                return Result.failure(IllegalStateException("Online AI returned no reply options."))
+            }
+
+            Result.success(
+                ReplyAnalysisResult(
+                    analysis = json.getString("analysis"),
+                    replies = options.mapIndexed { idx, line -> ReplyOption("$style #${idx + 1}", line) },
+                    fromOnlineAi = true
+                )
+            )
+        } catch (e: TimeoutCancellationException) {
+            Log.e(TAG, "Styled reply generation timed out", e)
+            Result.failure(Exception("Online AI timed out. Please try again or run offline."))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Styled reply generation failed", e)
             Result.failure(e)
         }
     }

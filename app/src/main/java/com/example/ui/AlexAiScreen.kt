@@ -30,8 +30,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Reply
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -61,6 +63,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.ai.ReplyStyles
 import com.example.ai.ResponseStyles
 import com.example.data.local.ChatHistoryEntity
 import com.example.ui.theme.ElectricBlue
@@ -87,9 +90,13 @@ fun AlexAiScreen(
     onAskStarterQuestion: (String?, Boolean) -> Unit,
     replyState: ReplyAssistantState,
     onUpdateReplyInput: (String) -> Unit,
+    onSelectReplyStyle: (String) -> Unit,
     onAnalyzeReply: (String?, Boolean) -> Unit,
+    onClearHistory: () -> Unit,
     onCopied: () -> Unit
 ) {
+    var showClearDialog by remember { mutableStateOf(false) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -104,7 +111,8 @@ fun AlexAiScreen(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.weight(1f)
             ) {
                 AlexLocalImage(
                     resId = R.drawable.img_alex_avatar,
@@ -115,7 +123,7 @@ fun AlexAiScreen(
                 )
                 Column {
                     Text(
-                        text = "Alex AI Coach",
+                        text = "ALEX AI",
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onBackground
                     )
@@ -126,7 +134,21 @@ fun AlexAiScreen(
                     )
                 }
             }
-            StatusModeBadge(isOnlineAiActive = isOnlineAiActive)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (subTab == 0 && chatHistory.isNotEmpty()) {
+                    IconButton(
+                        onClick = { showClearDialog = true },
+                        modifier = Modifier.testTag("chat_clear_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.DeleteOutline,
+                            contentDescription = "Clear conversation",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                StatusModeBadge(isOnlineAiActive = isOnlineAiActive)
+            }
         }
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -196,11 +218,32 @@ fun AlexAiScreen(
                     isOnlineAiActive = isOnlineAiActive,
                     state = replyState,
                     onUpdateInput = onUpdateReplyInput,
+                    onSelectStyle = onSelectReplyStyle,
                     onAnalyze = onAnalyzeReply,
                     onCopied = onCopied
                 )
             }
         }
+    }
+
+    if (showClearDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearDialog = false },
+            title = { Text("Clear conversation?") },
+            text = { Text("This deletes your saved ALEX AI chat messages locally and from your synced account.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onClearHistory()
+                        showClearDialog = false
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) { Text("Clear") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearDialog = false }) { Text("Cancel") }
+            }
+        )
     }
 }
 
@@ -222,10 +265,10 @@ private fun CoachChatPane(
     val quickSituations = listOf(
         "How do I approach a girl at a café?",
         "She replied 'Fine u?'",
+        "Tell me a funny joke",
         "How to flirt naturally?",
-        "She replied 'Hmm'",
-        "How do I express my feelings?",
-        "How to handle rejection respectfully?"
+        "How do I respect boundaries?",
+        "How do I express my feelings?"
     )
 
     LaunchedEffect(chatHistory.size, streamState) {
@@ -526,6 +569,7 @@ private fun ReplyAssistantPane(
     isOnlineAiActive: Boolean,
     state: ReplyAssistantState,
     onUpdateInput: (String) -> Unit,
+    onSelectStyle: (String) -> Unit,
     onAnalyze: (String?, Boolean) -> Unit,
     onCopied: () -> Unit
 ) {
@@ -545,10 +589,25 @@ private fun ReplyAssistantPane(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Paste a message she sent and Alex generates 5 tailored replies: Sweet, Flirty, Funny, Mature & Romantic.",
+                        text = "Paste a message she sent, pick a response style, and ALEX generates 3 natural replies.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        ReplyStyles.all.forEach { style ->
+                            CategoryPillChip(
+                                label = style,
+                                selected = state.selectedStyle == style,
+                                onClick = { onSelectStyle(style) },
+                                modifier = Modifier.testTag("reply_style_${style.lowercase()}")
+                            )
+                        }
+                    }
                     OutlinedTextField(
                         value = state.inputMessage,
                         onValueChange = onUpdateInput,
@@ -581,7 +640,7 @@ private fun ReplyAssistantPane(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         GradientPillButton(
-                            text = if (state.isLoading) "Analyzing..." else "Generate 5 Replies",
+                            text = if (state.isLoading) "Generating..." else "Generate 3 ${state.selectedStyle} Replies",
                             enabled = !state.isLoading,
                             onClick = { onAnalyze(null, false) },
                             modifier = Modifier

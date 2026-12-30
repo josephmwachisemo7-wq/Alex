@@ -5,18 +5,40 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import com.example.ui.AlexLocalImage
+import com.example.ui.theme.ElectricBlue
+import com.example.ui.theme.RoyalPurple
+import kotlinx.coroutines.delay
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -94,10 +116,10 @@ private data class NavDestination(
 
 private val AlexDestinations = listOf(
     NavDestination(MainTab.HOME, R.string.tab_home, Icons.Rounded.Home, Icons.Outlined.Home),
-    NavDestination(MainTab.ALEX_AI, R.string.tab_alex, Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome),
-    NavDestination(MainTab.COMPLIMENTS, R.string.tab_compliments, Icons.Rounded.Favorite, Icons.Outlined.FavoriteBorder),
     NavDestination(MainTab.QUOTES, R.string.tab_quotes, Icons.Rounded.FormatQuote, Icons.Outlined.FormatQuote),
-    NavDestination(MainTab.LEARN, R.string.tab_learn, Icons.Rounded.School, Icons.Outlined.School)
+    NavDestination(MainTab.COMPLIMENTS, R.string.tab_compliments, Icons.Rounded.Favorite, Icons.Outlined.FavoriteBorder),
+    NavDestination(MainTab.LEARN, R.string.tab_learn, Icons.Rounded.School, Icons.Outlined.School),
+    NavDestination(MainTab.ALEX_AI, R.string.tab_alex, Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome)
 )
 
 @Composable
@@ -137,33 +159,107 @@ private fun AlexAppRoot() {
         }
     }
 
+    var showSplash by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        delay(1250L)
+        showSplash = false
+    }
+
     AlexTheme(darkTheme = preferences.darkMode) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.background
-        ) {
-            val showMainApp = currentUser != null || preferences.offlineModeEntered
-            if (!showMainApp) {
-                AuthWelcomeScreen(
-                    onAuthSuccess = {
-                        currentUser = Firebase.auth.currentUser
-                    },
-                    onContinueOffline = {
-                        viewModel.setOfflineModeEntered(true)
-                    }
-                )
-            } else {
-                // Scope authenticated sessions cleanly by UID (or "offline_local" when local-only)
-                key(currentUser?.uid ?: "offline_local") {
-                    AlexMainShell(
-                        viewModel = viewModel,
-                        currentUser = currentUser,
-                        onAuthChanged = {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.background
+            ) {
+                val showMainApp = currentUser != null || preferences.offlineModeEntered
+                if (!showMainApp) {
+                    AuthWelcomeScreen(
+                        onAuthSuccess = {
                             currentUser = Firebase.auth.currentUser
+                        },
+                        onContinueOffline = {
+                            viewModel.setOfflineModeEntered(true)
                         }
                     )
+                } else {
+                    // Scope authenticated sessions cleanly by UID (or "offline_local" when local-only)
+                    key(currentUser?.uid ?: "offline_local") {
+                        AlexMainShell(
+                            viewModel = viewModel,
+                            currentUser = currentUser,
+                            onAuthChanged = {
+                                currentUser = Firebase.auth.currentUser
+                            }
+                        )
+                    }
                 }
             }
+
+            AnimatedVisibility(
+                visible = showSplash,
+                enter = fadeIn(),
+                exit = fadeOut(animationSpec = tween(durationMillis = 380))
+            ) {
+                AlexSplashScreen()
+            }
+        }
+    }
+}
+
+@Composable
+private fun AlexSplashScreen() {
+    val scale = remember { Animatable(0.82f) }
+    LaunchedEffect(Unit) {
+        scale.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing)
+        )
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF06060D), Color(0xFF140D2E), Color(0xFF071124))
+                )
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier
+                .scale(scale.value)
+                .padding(horizontal = 32.dp)
+        ) {
+            AlexLocalImage(
+                resId = R.drawable.ic_alex_symbol,
+                contentDescription = stringResource(R.string.cd_alex_avatar),
+                modifier = Modifier
+                    .size(104.dp)
+                    .clip(RoundedCornerShape(28.dp))
+            )
+            Spacer(modifier = Modifier.height(22.dp))
+            Text(
+                text = "ALEX",
+                style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                color = Color.White
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.app_tagline),
+                style = MaterialTheme.typography.bodyMedium,
+                color = ElectricBlue,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "Offline AI Friend & Confidence Coach",
+                style = MaterialTheme.typography.labelSmall,
+                color = RoyalPurple.copy(alpha = 0.9f),
+                textAlign = TextAlign.Center
+            )
         }
     }
 }
@@ -201,8 +297,10 @@ private fun AlexMainShell(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val isOnlineAiActive = isDeviceOnline && preferences.useOnlineAi
-    val dailySnapshot = remember(quotes, compliments) {
-        viewModel.buildDailySnapshot(quotes, compliments)
+    val dailyQuoteOffset by viewModel.dailyQuoteOffset.collectAsStateWithLifecycle()
+    val dailyCompOffset by viewModel.dailyComplimentOffset.collectAsStateWithLifecycle()
+    val dailySnapshot = remember(quotes, compliments, dailyQuoteOffset, dailyCompOffset) {
+        viewModel.buildDailySnapshot(quotes, compliments, dailyQuoteOffset, dailyCompOffset)
     }
     val favQuoteCount = remember(quotes) { quotes.count { it.isFavourite } }
     val favCompCount = remember(compliments) { compliments.count { it.isFavourite } }
@@ -328,14 +426,20 @@ private fun AlexMainShell(
                                     challengeCompleted = preferences.completedChallengeDates.contains(viewModel.todayDateKey),
                                     remoteSettings = remoteSettings,
                                     favouriteCount = favQuoteCount + favCompCount,
+                                    quotes = quotes,
+                                    compliments = compliments,
+                                    tips = tips,
                                     onTalkToAlex = { viewModel.openAlexChat() },
                                     onOpenStarterAssistant = viewModel::openStarterAssistant,
                                     onOpenReplyAssistant = viewModel::openReplyAssistant,
                                     onOpenPractice = viewModel::openPractice,
                                     onOpenQuotes = { viewModel.selectTab(MainTab.QUOTES) },
                                     onOpenCompliments = { viewModel.selectTab(MainTab.COMPLIMENTS) },
+                                    onOpenLearn = { viewModel.selectTab(MainTab.LEARN) },
                                     onOpenSettings = { viewModel.setShowSettings(true) },
                                     onShuffleStarter = viewModel::shuffleStarter,
+                                    onShuffleDailyQuote = viewModel::shuffleDailyQuote,
+                                    onShuffleDailyCompliment = viewModel::shuffleDailyCompliment,
                                     onToggleChallenge = viewModel::toggleChallengeDone,
                                     onCopied = viewModel::notifyCopied
                                 )
@@ -358,7 +462,9 @@ private fun AlexMainShell(
                                     onAskStarterQuestion = viewModel::askStarterQuestion,
                                     replyState = replyState,
                                     onUpdateReplyInput = viewModel::updateReplyInput,
+                                    onSelectReplyStyle = viewModel::selectReplyStyle,
                                     onAnalyzeReply = viewModel::analyzeReply,
+                                    onClearHistory = viewModel::clearHistory,
                                     onCopied = viewModel::notifyCopied
                                 )
                                 MainTab.COMPLIMENTS -> ComplimentsScreen(

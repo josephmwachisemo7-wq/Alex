@@ -14,7 +14,8 @@ object PreloadedCompliments {
         "Good Night",
         "Birthday",
         "Deep Emotional",
-        "Flirty"
+        "Flirty",
+        "Funny"
     )
 
     val compliments: List<ComplimentEntity> = buildList {
@@ -203,6 +204,22 @@ object PreloadedCompliments {
                 "You have the kind of vibe that makes me want to plan a really good second date already.",
                 "Somehow you manage to look classy and troublemaker all at once.",
                 "Not to be dramatic, but you definitely owe me a coffee after distracting me all afternoon."
+            )
+        )
+
+        addCategory(
+            "funny", "Funny", listOf(
+                "Are you Wi-Fi? Because I just walked into the room and suddenly lost focus on everything else.",
+                "You're like my favorite song stuck in my head—except I'm actually not mad about it.",
+                "I'd compare you to a sunset, yet honestly sunsets wish they had your sense of humor.",
+                "Congratulations, you just made my list of people worth replying to faster than three business days.",
+                "If being effortlessly cool were an Olympic sport, I'd definitely get stuck watching your highlights.",
+                "You're basically the human version of finding an extra fry at the bottom of the bag.",
+                "I tried to think of a super smooth compliment, and then your laugh distracted me completely.",
+                "Scientifically speaking, my mood jumps about 40% whenever your name pops up on my screen.",
+                "You have strong main-character energy, and I'm totally fine applying to be the witty sidekick.",
+                "Warning: prolonged conversations with you may cause unexpected smiling at my phone in public.",
+                "You're proof that good looks and slightly chaotic humor actually belong together."
             )
         )
     }

@@ -42,13 +42,14 @@ class AlexRepository(
     val preferences: Flow<UserPreferences> = prefsStore.preferences
 
     suspend fun ensureSeeded() {
-        if (dao.countQuotes() < 300) {
-            dao.insertQuotes(PreloadedQuotesPart1.quotes + PreloadedQuotesPart2.quotes)
+        val allQuotes = PreloadedQuotesPart1.quotes + PreloadedQuotesPart2.quotes
+        if (dao.countQuotes() < allQuotes.size) {
+            dao.insertQuotes(allQuotes)
         }
-        if (dao.countCompliments() < 100) {
+        if (dao.countCompliments() < PreloadedCompliments.compliments.size) {
             dao.insertCompliments(PreloadedCompliments.compliments)
         }
-        if (dao.countTips() < 10) {
+        if (dao.countTips() < PreloadedCoachingData.tips.size) {
             dao.insertTips(PreloadedCoachingData.tips)
         }
     }

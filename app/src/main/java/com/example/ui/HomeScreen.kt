@@ -26,9 +26,11 @@ import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.Forum
@@ -38,10 +40,15 @@ import androidx.compose.material.icons.rounded.TipsAndUpdates
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,6 +62,9 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.local.ComplimentEntity
+import com.example.data.local.ConversationTipEntity
+import com.example.data.local.QuoteEntity
 import com.example.data.remote.RemoteAppSettings
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.EmeraldOnline
@@ -69,17 +79,49 @@ fun HomeScreen(
     challengeCompleted: Boolean,
     remoteSettings: RemoteAppSettings?,
     favouriteCount: Int,
+    quotes: List<QuoteEntity>,
+    compliments: List<ComplimentEntity>,
+    tips: List<ConversationTipEntity>,
     onTalkToAlex: () -> Unit,
     onOpenStarterAssistant: () -> Unit,
     onOpenReplyAssistant: () -> Unit,
     onOpenPractice: () -> Unit,
     onOpenQuotes: () -> Unit,
     onOpenCompliments: () -> Unit,
+    onOpenLearn: () -> Unit,
     onOpenSettings: () -> Unit,
     onShuffleStarter: () -> Unit,
+    onShuffleDailyQuote: () -> Unit,
+    onShuffleDailyCompliment: () -> Unit,
     onToggleChallenge: () -> Unit,
     onCopied: () -> Unit
 ) {
+    var searchQuery by remember { mutableStateOf("") }
+    val cleanQuery = searchQuery.trim().lowercase()
+    val matchingQuotes = remember(quotes, cleanQuery) {
+        if (cleanQuery.isEmpty()) emptyList()
+        else quotes.filter {
+            it.text.lowercase().contains(cleanQuery) ||
+                it.author.lowercase().contains(cleanQuery) ||
+                it.category.lowercase().contains(cleanQuery)
+        }.take(4)
+    }
+    val matchingCompliments = remember(compliments, cleanQuery) {
+        if (cleanQuery.isEmpty()) emptyList()
+        else compliments.filter {
+            it.text.lowercase().contains(cleanQuery) ||
+                it.category.lowercase().contains(cleanQuery)
+        }.take(4)
+    }
+    val matchingTips = remember(tips, cleanQuery) {
+        if (cleanQuery.isEmpty()) emptyList()
+        else tips.filter {
+            it.title.lowercase().contains(cleanQuery) ||
+                it.description.lowercase().contains(cleanQuery) ||
+                it.category.lowercase().contains(cleanQuery)
+        }.take(3)
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier
@@ -98,8 +140,8 @@ fun HomeScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (userName.isNotBlank()) "Hey $userName" else "Alex Coach",
-                            style = MaterialTheme.typography.labelMedium,
+                            text = if (userName.isNotBlank()) "Hey $userName" else stringResource(R.string.app_tagline),
+                            style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.secondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -123,6 +165,109 @@ fun HomeScreen(
                                 contentDescription = stringResource(R.string.cd_settings),
                                 tint = MaterialTheme.colorScheme.onBackground
                             )
+                        }
+                    }
+                }
+            }
+
+            // Global Offline Search Bar
+            item {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = { Text("Search quotes, compliments, guides...") },
+                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = ElectricBlue) },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Icon(Icons.Rounded.Clear, contentDescription = "Clear search")
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(18.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = RoyalPurple,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f),
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("home_search_input")
+                )
+            }
+
+            if (cleanQuery.isNotEmpty()) {
+                val totalMatches = matchingQuotes.size + matchingCompliments.size + matchingTips.size
+                if (totalMatches == 0) {
+                    item {
+                        EmptyPlaceholderState(
+                            title = "No matches found",
+                            message = "Try searching for \"love\", \"confidence\", \"flirt\", or \"boundaries\".",
+                            icon = Icons.Outlined.Search
+                        )
+                    }
+                } else {
+                    if (matchingTips.isNotEmpty()) {
+                        item { SectionHeader(title = "Guides", subtitle = "${matchingTips.size} shown") }
+                        items(matchingTips.size) { idx ->
+                            val tip = matchingTips[idx]
+                            GlassSurfaceCard(onClick = onOpenLearn) {
+                                Column(modifier = Modifier.padding(14.dp)) {
+                                    Text(tip.category.uppercase(), style = MaterialTheme.typography.labelSmall, color = ElectricBlue)
+                                    Text(tip.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                                    Text(tip.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                    }
+                    if (matchingQuotes.isNotEmpty()) {
+                        item { SectionHeader(title = "Quotes", subtitle = "${matchingQuotes.size} shown") }
+                        items(matchingQuotes.size) { idx ->
+                            val quote = matchingQuotes[idx]
+                            GlassSurfaceCard(onClick = onOpenQuotes) {
+                                Column(modifier = Modifier.padding(14.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(quote.category.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                        CardActionBar(
+                                            textToCopy = "\"${quote.text}\" — ${quote.author}",
+                                            shareTitle = stringResource(R.string.share_quote_chooser),
+                                            onCopied = onCopied,
+                                            tagPrefix = "home_srch_q_$idx"
+                                        )
+                                    }
+                                    Text("\"${quote.text}\"", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                                }
+                            }
+                        }
+                    }
+                    if (matchingCompliments.isNotEmpty()) {
+                        item { SectionHeader(title = "Compliments", subtitle = "${matchingCompliments.size} shown") }
+                        items(matchingCompliments.size) { idx ->
+                            val comp = matchingCompliments[idx]
+                            GlassSurfaceCard(onClick = onOpenCompliments) {
+                                Column(modifier = Modifier.padding(14.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(comp.category.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
+                                        CardActionBar(
+                                            textToCopy = comp.text,
+                                            shareTitle = stringResource(R.string.share_compliment_chooser),
+                                            onCopied = onCopied,
+                                            tagPrefix = "home_srch_c_$idx"
+                                        )
+                                    }
+                                    Text(comp.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                                }
+                            }
                         }
                     }
                 }
@@ -250,7 +395,7 @@ fun HomeScreen(
                     )
                     QuickActionTile(
                         title = "Reply Help",
-                        subtitle = "5 replies",
+                        subtitle = "3 replies",
                         icon = Icons.Outlined.ChatBubbleOutline,
                         accent = ElectricBlue,
                         onClick = onOpenReplyAssistant,
@@ -390,12 +535,25 @@ fun HomeScreen(
                                 Icon(Icons.Rounded.FormatQuote, contentDescription = null, tint = RoyalPurple, modifier = Modifier.size(19.dp))
                                 Text("DAILY QUOTE", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                             }
-                            CardActionBar(
-                                textToCopy = "\"${dailySnapshot.quoteText}\" — ${dailySnapshot.quoteAuthor}",
-                                shareTitle = stringResource(R.string.share_quote_chooser),
-                                onCopied = onCopied,
-                                tagPrefix = "daily_quote"
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(
+                                    onClick = onShuffleDailyQuote,
+                                    modifier = Modifier.testTag("home_random_quote_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Shuffle,
+                                        contentDescription = "Random quote",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                CardActionBar(
+                                    textToCopy = "\"${dailySnapshot.quoteText}\" — ${dailySnapshot.quoteAuthor}",
+                                    shareTitle = stringResource(R.string.share_quote_chooser),
+                                    onCopied = onCopied,
+                                    tagPrefix = "daily_quote"
+                                )
+                            }
                         }
                         Text(
                             text = "\"${dailySnapshot.quoteText}\"",
@@ -412,7 +570,7 @@ fun HomeScreen(
                 }
             }
 
-            // Daily Compliment
+            // Random Romantic Compliment
             item {
                 GlassSurfaceCard(onClick = onOpenCompliments) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -426,14 +584,27 @@ fun HomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(18.dp))
-                                Text("DAILY COMPLIMENT", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary)
+                                Text("ROMANTIC COMPLIMENT", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary)
                             }
-                            CardActionBar(
-                                textToCopy = dailySnapshot.complimentText,
-                                shareTitle = stringResource(R.string.share_compliment_chooser),
-                                onCopied = onCopied,
-                                tagPrefix = "daily_compliment"
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(
+                                    onClick = onShuffleDailyCompliment,
+                                    modifier = Modifier.testTag("home_random_compliment_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Shuffle,
+                                        contentDescription = "Random compliment",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                CardActionBar(
+                                    textToCopy = dailySnapshot.complimentText,
+                                    shareTitle = stringResource(R.string.share_compliment_chooser),
+                                    onCopied = onCopied,
+                                    tagPrefix = "daily_compliment"
+                                )
+                            }
                         }
                         Text(
                             text = dailySnapshot.complimentText,

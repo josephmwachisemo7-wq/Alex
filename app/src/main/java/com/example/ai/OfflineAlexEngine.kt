@@ -10,6 +10,13 @@ object ResponseStyles {
     )
 }
 
+object ReplyStyles {
+    val all: List<String> = listOf(
+        "Romantic", "Funny", "Flirty", "Respectful",
+        "Confident", "Sweet", "Serious"
+    )
+}
+
 data class ReplyOption(
     val style: String,
     val text: String
@@ -195,6 +202,38 @@ object OfflineAlexEngine {
                         "Mature" to "I hear why that frustrated you, and I appreciate you telling me honestly. Here's how I see it too.",
                         "Playful" to "Quick reset hug? Okay, now tell me what I missed so I can do better.",
                         "Respectful" to "I respect your perspective deeply. Can we take a calm minute so I truly understand what you need?"
+                    )
+                )
+
+            containsAny(lower, "joke", "make her laugh", "funny line", "humor") ->
+                CoachBlock(
+                    headline = "Warm, Clean Jokes That Spark a Smile",
+                    insight = "Timing beats punchlines—keep humor light, self-aware, and kind so she laughs with you immediately.",
+                    scripts = mapOf(
+                        "Romantic" to "I'd tell you a cheesy joke about chemistry, yet honestly you already proved the real thing exists.",
+                        "Funny" to "Why did the coffee file a police report? It got mugged—okay, promise my next line is better 😂",
+                        "Flirty" to "Are you a magician? Because every time you smile, my focus disappears.",
+                        "Sweet" to "What do you call a cute bear with no teeth? A gummy bear—hopefully that earned a tiny smile.",
+                        "Confident" to "Quick joke: I told my phone to find someone interesting to talk to, and somehow here I am.",
+                        "Mature" to "Sometimes the best laugh is admitting we're both just improvising our way through Tuesday.",
+                        "Playful" to "Two fish are in a tank. One turns to the other and says, 'Do you know how to drive this thing?'",
+                        "Respectful" to "Here's a classic smile-starter: why don't scientists trust atoms? Because they make up everything."
+                    )
+                )
+
+            containsAny(lower, "boundar", "not interested", "disinterest", "space", "consent") ->
+                CoachBlock(
+                    headline = "Reading Signals & Respecting Boundaries",
+                    insight = "Emotional maturity is noticing effort and comfort early. Consistent low effort or hesitation deserves calm respect, never chasing or pressure.",
+                    scripts = mapOf(
+                        "Romantic" to "Your comfort always matters to me—we can take every step at the pace that feels right for you.",
+                        "Funny" to "No pressure at all—I'm allergic to awkwardness, so let's keep things relaxed and honest.",
+                        "Flirty" to "I definitely like talking to you, and zero rush whenever you're ready to hang out.",
+                        "Sweet" to "Thank you for telling me how you feel. I really value honesty and respect your space.",
+                        "Confident" to "Sounds like you're busy lately—no worries, let me know when you're actually free.",
+                        "Mature" to "I completely respect your boundary and appreciate your clarity. Take care.",
+                        "Playful" to "All good! No hard feelings—hope your week turns out awesome.",
+                        "Respectful" to "I hear you and completely respect where you're coming from. Wishing you nothing but good days."
                     )
                 )
 
@@ -507,6 +546,11 @@ object OfflineAlexEngine {
                 "you are dangerously good at making me forget to play it cool.",
                 "spending time with you definitely deserves a proper coffee date soon."
             )
+            "Funny" -> listOf(
+                "my mood scientifically improves by 40% whenever you text back.",
+                "you're basically the human equivalent of finding an extra fry in the bag.",
+                "I tried to write something super smooth, and then your laugh ruined my focus."
+            )
             else -> listOf(
                 "your presence brings real warmth and confidence into every chat."
             )
@@ -581,6 +625,96 @@ object OfflineAlexEngine {
             openers = openers,
             timingTip = tip,
             followUpLine = followUp,
+            fromOnlineAi = false
+        )
+    }
+
+    fun generateStyledReplies(messageReceived: String, style: String): ReplyAnalysisResult {
+        val raw = messageReceived.trim()
+        val chosenStyle = if (style in ReplyStyles.all) style else "Confident"
+        val base = analyzeAndGenerateReplies(raw)
+        val lower = raw.lowercase().trim('.', '!', '?', ' ')
+        val ref = if (raw.length in 1..28) "\"$raw\"" else "that"
+
+        val threeLines: List<String> = when (chosenStyle) {
+            "Romantic" -> when {
+                lower.contains("fine") || lower in listOf("hey", "hi", "heyy") -> listOf(
+                    "I'm good, even better now that your name popped up on my screen.",
+                    "Always makes my day a little warmer hearing from you. How are you really doing?",
+                    "Honestly, talking to you is easily my favorite pause in the day."
+                )
+                lower in listOf("ok", "okay", "k", "hmm", "hm") -> listOf(
+                    "All good—just remember I'm always happy to hear what's really on your mind.",
+                    "Quiet vibes tonight? Wish I could steal you away for a calm evening walk.",
+                    "No rush to say much—still genuinely glad we're talking."
+                )
+                else -> listOf(
+                    "I love how easy it is to feel close to you even over text.",
+                    "Honestly, hearing from you on $ref just made me smile for real.",
+                    "Hope today is treating you gently—you deserve the softest kind of evening."
+                )
+            }
+            "Funny" -> when {
+                lower.contains("fine") || lower in listOf("hey", "hi", "heyy") -> listOf(
+                    "Surviving, thriving, and only mildly powered by snacks 😂 How about you?",
+                    "Hey! Blink twice if you're bored and need elite entertainment.",
+                    "Doing great—just filed a formal complaint that my week needed more interesting texts."
+                )
+                lower in listOf("ok", "okay", "k", "hmm", "hm") -> listOf(
+                    "Short and mysterious—I respect the efficiency 😂",
+                    "Uh oh, I can practically hear the movie-villain gears turning from here.",
+                    "Plot twist: let's upgrade this topic. Worst snack you actually defend?"
+                )
+                else -> listOf(
+                    "Wait a second, I need the director's cut version of that story 😂",
+                    "Noted—my imaginary podcast host is already taking notes on $ref.",
+                    "Okay, that definitely deserves at least two dramatic sound effects."
+                )
+            }
+            "Flirty" -> when {
+                lower.contains("fine") || lower in listOf("hey", "hi", "heyy") -> listOf(
+                    "I was just fine—pretty sure you just upgraded my day though.",
+                    "Well hello there, I was secretly hoping you'd text today.",
+                    "Careful, popping up like that makes me want to plan a coffee date."
+                )
+                lower in listOf("ok", "okay", "k", "hmm", "hm") -> listOf(
+                    "Wait—is that a thoughtful 'hmm' or a 'try harder to impress me' hmm?",
+                    "One more short reply like that and you officially owe me a coffee story.",
+                    "Keeping me guessing, huh? Bold move—I respect it."
+                )
+                else -> listOf(
+                    "Okay, you definitely know how to keep my attention—what happens next?",
+                    "Not sure if you're always this charming or if I just caught you at a good time.",
+                    "Sounds like a great excuse for us to continue this conversation in person soon."
+                )
+            }
+            "Respectful" -> listOf(
+                "Thanks for letting me know—no pressure at all, take your time.",
+                "I appreciate you sharing that honestly. Hope the rest of your day goes smoothly.",
+                "Completely understand where you're coming from. Wishing you a calm, good day."
+            )
+            "Confident" -> listOf(
+                "Sounds good to me—tell me the real story behind $ref.",
+                "I like your honesty. Let's catch up properly sometime this week when you're free.",
+                "Easy enough. What's been the best part of your day so far?"
+            )
+            "Sweet" -> listOf(
+                "That honestly made me smile—hope today has been kind to you!",
+                "Take a breather whenever you need it. Always glad to hear from you.",
+                "I really like chatting with you—tell me one tiny good thing from today."
+            )
+            else -> listOf( // Serious
+                "I hear you clearly. What feels like the most important part of $ref to you right now?",
+                "Thanks for being straight with me—I'd really rather understand how you actually feel.",
+                "Let's slow down and talk through it properly when you have a quiet moment."
+            )
+        }
+
+        return ReplyAnalysisResult(
+            analysis = "${base.analysis} Showing 3 $chosenStyle replies ready to copy.",
+            replies = threeLines.mapIndexed { idx, line ->
+                ReplyOption("$chosenStyle #${idx + 1}", line)
+            },
             fromOnlineAi = false
         )
     }

@@ -2,6 +2,7 @@ package com.example
 
 import com.example.ai.ConversationSettings
 import com.example.ai.OfflineAlexEngine
+import com.example.ai.ReplyStyles
 import com.example.ai.ResponseStyles
 import com.example.data.seed.PreloadedCoachingData
 import com.example.data.seed.PreloadedCompliments
@@ -22,10 +23,11 @@ class ExampleUnitTest {
     }
 
     @Test
-    fun complimentsLibraryCoversAll11CategoriesAndPersonalizes() {
+    fun complimentsLibraryCoversAll12CategoriesAndPersonalizes() {
         val all = PreloadedCompliments.compliments
-        assertEquals(11, PreloadedCompliments.categories.size)
-        assertTrue(all.size >= 110)
+        assertEquals(12, PreloadedCompliments.categories.size)
+        assertTrue(PreloadedCompliments.categories.contains("Funny"))
+        assertTrue(all.size >= 130)
         assertEquals(all.size, all.map { it.id }.toSet().size)
 
         val personalized = PreloadedCompliments.personalize("Your smile lights up the room.", "Maya")
@@ -37,7 +39,7 @@ class ExampleUnitTest {
 
     @Test
     fun coachingDataContainsAllGuidesAndScenarios() {
-        assertTrue(PreloadedCoachingData.tips.size >= 13)
+        assertTrue(PreloadedCoachingData.tips.size >= 16)
         assertEquals(6, PreloadedCoachingData.practiceScenarios.size)
         assertTrue(PreloadedCoachingData.conversationStarters.size >= 8)
     }
@@ -87,6 +89,18 @@ class ExampleUnitTest {
             assertTrue("Openers must be non-blank for $setting", result.openers.all { it.isNotBlank() })
             assertTrue("Timing tip missing for $setting", result.timingTip.isNotBlank())
             assertTrue("Follow-up line missing for $setting", result.followUpLine.isNotBlank())
+            assertEquals(false, result.fromOnlineAi)
+        }
+    }
+
+    @Test
+    fun styledReplyAssistantGeneratesThreeRepliesForAllSevenStyles() {
+        assertEquals(7, ReplyStyles.all.size)
+        ReplyStyles.all.forEach { style ->
+            val result = OfflineAlexEngine.generateStyledReplies("Fine u?", style)
+            assertEquals("Expected 3 replies for $style", 3, result.replies.size)
+            assertTrue("Replies must be non-blank for $style", result.replies.all { it.text.isNotBlank() })
+            assertTrue(result.analysis.isNotBlank())
             assertEquals(false, result.fromOnlineAi)
         }
     }

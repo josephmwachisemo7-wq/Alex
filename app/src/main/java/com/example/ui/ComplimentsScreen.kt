@@ -106,7 +106,7 @@ fun ComplimentsScreen(
                             color = MaterialTheme.colorScheme.onBackground
                         )
                         Text(
-                            text = "Personalize sincere compliments across 11 categories",
+                            text = "Personalize sincere compliments across ${PreloadedCompliments.categories.size} categories",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -231,7 +231,7 @@ fun ComplimentsScreen(
                                     tagPrefix = "spotlight_comp"
                                 )
                                 GradientPillButton(
-                                    text = "Generate Another",
+                                    text = "GENERATE COMPLIMENT",
                                     onClick = onGenerateAnother,
                                     leadingIcon = {
                                         Icon(Icons.Rounded.Refresh, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))

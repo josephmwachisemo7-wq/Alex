@@ -471,10 +471,11 @@ fun SettingsScreen(
             title = { Text("Alex Coach • v1.0.0") },
             text = {
                 Text(
-                    "Alex is your offline-first AI communication, flirting, and confidence coach.\n\n" +
+                    "Your Confidence. Your Conversations. Your Growth.\n\n" +
                         "• 310 preloaded offline quotes\n" +
-                        "• 121 compliments across 11 categories\n" +
-                        "• 13 communication guides & 6 practice scenarios\n" +
+                        "• 132 compliments across 12 categories (incl. Funny)\n" +
+                        "• 16 communication guides & 6 practice scenarios\n" +
+                        "• 7-style Text Reply Assistant (3 tailored replies)\n" +
                         "• Dual engine: Offline logic + Firebase AI Logic (Gemini)\n" +
                         "• Cloud Firestore backup with Google Sign-In"
                 )

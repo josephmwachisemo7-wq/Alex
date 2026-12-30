@@ -150,12 +150,45 @@ object PreloadedCoachingData {
         ConversationTipEntity(
             id = "tip_relationships",
             title = "Building Meaningful Relationships",
-            description = "Consistency, emotional safety, active listening, and shared laughter turn early chemistry into a bond that lasts. Show up gently and keep your word.",
+            description = "Consistency, emotional safety, active listening, and shared laughter turn early chemistry into a bond that lasts. Show up gently and keep your word. Exercise: Ask one thoughtful check-in question this week and listen without interrupting.",
             category = "Relationships",
             examplesJoined = listOf(
                 "Tell me honestly—what's one small thing that would make you feel more supported this week?",
                 "I love our quiet days just as much as the big plans.",
                 "Thanks for being so patient with me earlier; I really value how we talk things through."
+            ).joinToString("|||")
+        ),
+        ConversationTipEntity(
+            id = "tip_humor",
+            title = "How to Make Girls Laugh Naturally",
+            description = "Skip memorized jokes and focus on playful exaggeration, observational humor about the moment, and light callbacks to something she said earlier. Exercise: Turn one everyday complaint into a gentle two-sentence movie trailer.",
+            category = "Humor",
+            examplesJoined = listOf(
+                "Official verdict: this line is moving slower than Monday mornings.",
+                "Okay, plot twist—that story definitely deserves a dramatic documentary narrator.",
+                "I'll accept that opinion, though my lawyer may be reaching out later 😂"
+            ).joinToString("|||")
+        ),
+        ConversationTipEntity(
+            id = "tip_not_interested",
+            title = "Identifying When Someone Is Not Interested",
+            description = "Watch patterns, not just one busy day. Consistent one-word answers, never asking questions back, canceling without rescheduling, or closed body language signal low interest. Stepping back early protects both your dignity and her comfort. Exercise: Notice if you've initiated three times in a row without reciprocity—if so, pause warmly.",
+            category = "Respect",
+            examplesJoined = listOf(
+                "Hey, sounds like you've got a lot on your plate lately—no pressure, hope everything goes smoothly!",
+                "Totally get it if you're not feeling a vibe. Appreciate you being honest, take care!",
+                "No worries about rescheduling—just let me know whenever you're actually free."
+            ).joinToString("|||")
+        ),
+        ConversationTipEntity(
+            id = "tip_boundaries",
+            title = "Respecting Boundaries with Confidence",
+            description = "Real confidence never pressures, guilt-trips, or pushes past a 'no' or hesitation. Honor her pace, privacy, and comfort—emotional safety is the strongest foundation for trust and attraction. Exercise: Practice answering a small 'no' with a relaxed smile and zero defensiveness.",
+            category = "Respect",
+            examplesJoined = listOf(
+                "Completely understand—we can take things at whatever pace feels comfortable for you.",
+                "No need to explain yourself, I totally respect your boundary.",
+                "Thanks for telling me honestly. Your comfort always matters more than my plans."
             ).joinToString("|||")
         )
     )

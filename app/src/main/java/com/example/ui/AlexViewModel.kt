@@ -56,6 +56,7 @@ sealed interface AiStreamState {
 
 data class ReplyAssistantState(
     val inputMessage: String = "",
+    val selectedStyle: String = "Romantic",
     val isLoading: Boolean = false,
     val result: ReplyAnalysisResult? = null,
     val error: String? = null
@@ -199,20 +200,49 @@ class AlexViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun buildDailySnapshot(quoteList: List<QuoteEntity>, compList: List<ComplimentEntity>): DailySnapshot {
+    private val _dailyQuoteOffset = MutableStateFlow(0)
+    val dailyQuoteOffset: StateFlow<Int> = _dailyQuoteOffset.asStateFlow()
+
+    private val _dailyComplimentOffset = MutableStateFlow(0)
+    val dailyComplimentOffset: StateFlow<Int> = _dailyComplimentOffset.asStateFlow()
+
+    fun shuffleDailyQuote() {
+        _dailyQuoteOffset.update { it + 1 + kotlin.random.Random.nextInt(1, 23) }
+    }
+
+    fun shuffleDailyCompliment() {
+        _dailyComplimentOffset.update { it + 1 }
+    }
+
+    fun buildDailySnapshot(
+        quoteList: List<QuoteEntity>,
+        compList: List<ComplimentEntity>,
+        quoteOffset: Int = 0,
+        compOffset: Int = 0
+    ): DailySnapshot {
         val day = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
         val cloudDaily = _remoteDaily.value
-        val quote = if (quoteList.isNotEmpty()) quoteList[day % quoteList.size] else null
-        val comp = if (compList.isNotEmpty()) compList[day % compList.size] else null
+        val quote = if (quoteList.isNotEmpty()) quoteList[(day + quoteOffset) % quoteList.size] else null
+        val romanticPool = compList.filter { it.category.equals("Romantic", ignoreCase = true) }
+            .ifEmpty { compList }
+        val comp = if (romanticPool.isNotEmpty()) romanticPool[(day + compOffset) % romanticPool.size] else null
         return DailySnapshot(
             dateKey = todayDateKey,
-            quoteText = cloudDaily?.dailyQuote?.takeIf { it.isNotBlank() }
-                ?: quote?.text
-                ?: "Real confidence is calm consistency when nobody is keeping score.",
+            quoteText = if (quoteOffset == 0) {
+                cloudDaily?.dailyQuote?.takeIf { it.isNotBlank() }
+                    ?: quote?.text
+                    ?: "Real confidence is calm consistency when nobody is keeping score."
+            } else {
+                quote?.text ?: "Real confidence is calm consistency when nobody is keeping score."
+            },
             quoteAuthor = quote?.author ?: "Alex",
-            complimentText = cloudDaily?.dailyCompliment?.takeIf { it.isNotBlank() }
-                ?: comp?.text
-                ?: "Your calm energy makes everyone around you feel genuinely comfortable.",
+            complimentText = if (compOffset == 0) {
+                cloudDaily?.dailyCompliment?.takeIf { it.isNotBlank() }
+                    ?: comp?.text
+                    ?: "Your calm energy makes everyone around you feel genuinely comfortable."
+            } else {
+                comp?.text ?: "Your calm energy makes everyone around you feel genuinely comfortable."
+            },
             confidenceTip = cloudDaily?.dailyTip?.takeIf { it.isNotBlank() }
                 ?: PreloadedCoachingData.dailyConfidenceTips[day % PreloadedCoachingData.dailyConfidenceTips.size],
             challenge = PreloadedCoachingData.dailyChallenges[day % PreloadedCoachingData.dailyChallenges.size]
@@ -407,7 +437,16 @@ class AlexViewModel(application: Application) : AndroidViewModel(application) {
         _replyState.update { it.copy(inputMessage = text, error = null) }
     }
 
+    fun selectReplyStyle(style: String) {
+        _replyState.update { it.copy(selectedStyle = style, error = null) }
+        val currentInput = _replyState.value.inputMessage.trim()
+        if (currentInput.isNotEmpty() && _replyState.value.result != null) {
+            analyzeReply(currentInput, forceOffline = !(isDeviceOnline.value && preferences.value.useOnlineAi))
+        }
+    }
+
     fun analyzeReply(customInput: String? = null, forceOffline: Boolean = false) {
+        val currentStyle = _replyState.value.selectedStyle
         val input = (customInput ?: _replyState.value.inputMessage).trim()
         if (input.isEmpty()) {
             _replyState.update { it.copy(error = "Paste or type a message she sent first.") }
@@ -415,9 +454,10 @@ class AlexViewModel(application: Application) : AndroidViewModel(application) {
         }
         val shouldUseOnline = !forceOffline && isDeviceOnline.value && preferences.value.useOnlineAi
         if (!shouldUseOnline) {
-            val offlineResult = OfflineAlexEngine.analyzeAndGenerateReplies(input)
+            val offlineResult = OfflineAlexEngine.generateStyledReplies(input, currentStyle)
             _replyState.value = ReplyAssistantState(
                 inputMessage = input,
+                selectedStyle = currentStyle,
                 isLoading = false,
                 result = offlineResult
             )
@@ -425,13 +465,18 @@ class AlexViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         viewModelScope.launch {
-            _replyState.value = ReplyAssistantState(inputMessage = input, isLoading = true)
+            _replyState.value = ReplyAssistantState(
+                inputMessage = input,
+                selectedStyle = currentStyle,
+                isLoading = true
+            )
             try {
-                val res = onlineAi.analyzeMessageAndSuggestReplies(input)
+                val res = onlineAi.generateThreeStyledReplies(input, currentStyle)
                 res.fold(
                     onSuccess = { analysis ->
                         _replyState.value = ReplyAssistantState(
                             inputMessage = input,
+                            selectedStyle = currentStyle,
                             isLoading = false,
                             result = analysis
                         )
@@ -439,8 +484,9 @@ class AlexViewModel(application: Application) : AndroidViewModel(application) {
                     onFailure = { err ->
                         _replyState.value = ReplyAssistantState(
                             inputMessage = input,
+                            selectedStyle = currentStyle,
                             isLoading = false,
-                            error = err.localizedMessage ?: "Online analysis failed. Tap Offline Mode to continue."
+                            error = err.localizedMessage ?: "Online analysis failed. Tap Run Offline to continue."
                         )
                     }
                 )
