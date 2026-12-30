@@ -1,0 +1,152 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserPreferences(prefs) {
+      return prefs is map &&
+        prefs.keys().hasOnly(['darkMode', 'dailyNotifications', 'preferredStyle', 'useOnlineAi']) &&
+        (!('darkMode' in prefs) || prefs.darkMode is bool) &&
+        (!('dailyNotifications' in prefs) || prefs.dailyNotifications is bool) &&
+        (!('useOnlineAi' in prefs) || prefs.useOnlineAi is bool) &&
+        (!('preferredStyle' in prefs) || (prefs.preferredStyle is string && prefs.preferredStyle.size() <= 32));
+    }
+
+    function isValidUser(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+        data.username is string && data.username.size() >= 1 && data.username.size() <= 60 &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 200)) &&
+        (!('profileImage' in data) || (data.profileImage is string && data.profileImage.size() <= 500)) &&
+        (!('preferences' in data) || isValidUserPreferences(data.preferences)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFavourite(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+        data.contentId is string && data.contentId.size() >= 1 && data.contentId.size() <= 128 &&
+        data.contentType is string && data.contentType in ['quote', 'compliment'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidUserHistory(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+        data.userMessage is string && data.userMessage.size() >= 1 && data.userMessage.size() <= 2000 &&
+        data.alexResponse is string && data.alexResponse.size() >= 1 && data.alexResponse.size() <= 8000 &&
+        (!('style' in data) || (data.style is string && data.style.size() <= 32)) &&
+        (!('mode' in data) || (data.mode is string && data.mode in ['offline', 'online'])) &&
+        data.timestamp is timestamp && data.timestamp <= request.time;
+    }
+
+    // 1. Private user profile (PII isolated strictly to owner)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        incoming().keys().hasAll(['userId', 'username', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'username', 'email', 'profileImage', 'preferences', 'createdAt', 'updatedAt']) &&
+        isValidUser(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUser(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['username', 'email', 'profileImage', 'preferences', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // 2. Public curated content (read-only for authenticated users; no client writes)
+    match /quotes/{quoteId} {
+      allow get: if isSignedIn() && isValidId(quoteId);
+      allow list: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /compliments/{complimentId} {
+      allow get: if isSignedIn() && isValidId(complimentId);
+      allow list: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /conversation_tips/{tipId} {
+      allow get: if isSignedIn() && isValidId(tipId);
+      allow list: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /daily_content/{date} {
+      allow get: if isSignedIn() && isValidId(date);
+      allow list: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /app_settings/{settingId} {
+      allow get: if isSignedIn() && isValidId(settingId);
+      allow list: if isSignedIn();
+      allow write: if false;
+    }
+
+    // 3. Per-user favourites (strict owner isolation; client queries must filter userId == uid)
+    match /favourites/{favouriteId} {
+      allow get: if isSignedIn() && isValidId(favouriteId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+        isValidId(favouriteId) &&
+        incoming().keys().hasAll(['userId', 'contentId', 'contentType', 'createdAt']) &&
+        incoming().keys().hasOnly(['userId', 'contentId', 'contentType', 'createdAt']) &&
+        isValidFavourite(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(favouriteId) &&
+        existing().userId == request.auth.uid &&
+        isValidFavourite(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['contentId', 'contentType']);
+
+      allow delete: if isSignedIn() && isValidId(favouriteId) && existing().userId == request.auth.uid;
+    }
+
+    // 4. Per-user AI conversation history (strict owner isolation)
+    match /user_history/{historyId} {
+      allow get: if isSignedIn() && isValidId(historyId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+        isValidId(historyId) &&
+        incoming().keys().hasAll(['userId', 'userMessage', 'alexResponse', 'timestamp']) &&
+        incoming().keys().hasOnly(['userId', 'userMessage', 'alexResponse', 'style', 'mode', 'timestamp']) &&
+        isValidUserHistory(incoming());
+
+      allow update: if false;
+
+      allow delete: if isSignedIn() && isValidId(historyId) && existing().userId == request.auth.uid;
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Alex",
+  "description": "Offline-first AI communication, flirting, and confidence coach with cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

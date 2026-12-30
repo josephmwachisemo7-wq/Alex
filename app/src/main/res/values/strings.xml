@@ -1,0 +1,31 @@
+<resources>
+    <string name="app_name">Alex</string>
+    <string name="app_tagline">Offline AI Communication &amp; Confidence Coach</string>
+    <string name="welcome_title">Welcome back! I\'m Alex.</string>
+    <string name="cta_talk_to_alex">Talk to Alex</string>
+    <string name="cta_sign_in_google">Sign in with Google</string>
+    <string name="cta_continue_offline">Continue Offline (Local Only)</string>
+    <string name="mode_offline">Offline Mode</string>
+    <string name="mode_online">Online AI</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_alex">Alex AI</string>
+    <string name="tab_compliments">Compliments</string>
+    <string name="tab_quotes">Quotes</string>
+    <string name="tab_learn">Learn</string>
+    <string name="notification_channel_name">Daily Confidence Boost</string>
+    <string name="notification_channel_desc">Daily confidence tips and reminders from Alex.</string>
+    <string name="notification_daily_title">Alex Daily Confidence Tip</string>
+    <string name="share_quote_chooser">Share quote</string>
+    <string name="share_compliment_chooser">Share compliment</string>
+    <string name="share_reply_chooser">Share reply</string>
+    <string name="cd_alex_hero">Alex abstract atmospheric banner</string>
+    <string name="cd_alex_avatar">Alex AI mentor emblem</string>
+    <string name="cd_copy">Copy text</string>
+    <string name="cd_share">Share text</string>
+    <string name="cd_favourite">Toggle favourite</string>
+    <string name="cd_settings">Open settings</string>
+    <string name="cd_shuffle">Generate another</string>
+    <string name="cd_send">Send message</string>
+    <string name="cd_back">Navigate back</string>
+    <string name="copied_snackbar">Copied to clipboard</string>
+</resources>

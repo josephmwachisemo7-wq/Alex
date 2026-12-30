@@ -1,0 +1,138 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated user profile and coaching preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "username": { "type": "string", "description": "Display name used for personalised greetings." },
+        "email": { "type": "string", "format": "email", "description": "Private email address visible only to owner." },
+        "profileImage": { "type": "string", "description": "Optional profile avatar URL." },
+        "preferences": { "type": "object", "description": "User preferences map (darkMode, dailyNotifications, preferredStyle, useOnlineAi)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "username", "createdAt", "updatedAt"]
+    },
+    "Quote": {
+      "title": "Quote",
+      "description": "Curated quote entry readable by authenticated users.",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string", "description": "Quote body text." },
+        "category": { "type": "string", "description": "Quote category label." },
+        "author": { "type": "string", "description": "Attribution author name." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["text", "category", "author", "createdAt"]
+    },
+    "Compliment": {
+      "title": "Compliment",
+      "description": "Curated compliment entry readable by authenticated users.",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string", "description": "Compliment body text." },
+        "category": { "type": "string", "description": "Compliment category label." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["text", "category", "createdAt"]
+    },
+    "ConversationTip": {
+      "title": "ConversationTip",
+      "description": "Communication guide and coaching tip.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Guide title." },
+        "description": { "type": "string", "description": "Actionable coaching description." },
+        "category": { "type": "string", "description": "Topic category." },
+        "examples": { "type": "array", "description": "Bounded list of example lines." }
+      },
+      "required": ["title", "description", "category", "examples"]
+    },
+    "Favourite": {
+      "title": "Favourite",
+      "description": "Private user-saved quote or compliment favourite.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "contentId": { "type": "string", "description": "Identifier of the saved quote or compliment." },
+        "contentType": { "type": "string", "enum": ["quote", "compliment"], "description": "Saved content type." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "contentId", "contentType", "createdAt"]
+    },
+    "UserHistory": {
+      "title": "UserHistory",
+      "description": "Private conversation turn between the user and Alex AI.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "userMessage": { "type": "string", "description": "User prompt or situation." },
+        "alexResponse": { "type": "string", "description": "Alex coach response." },
+        "style": { "type": "string", "description": "Response style used." },
+        "mode": { "type": "string", "enum": ["offline", "online"], "description": "Engine mode used." },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "userMessage", "alexResponse", "timestamp"]
+    },
+    "DailyContent": {
+      "title": "DailyContent",
+      "description": "Daily curated quote, compliment, and confidence tip.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "description": "ISO date key YYYY-MM-DD." },
+        "dailyQuote": { "type": "string", "description": "Daily motivational quote." },
+        "dailyCompliment": { "type": "string", "description": "Daily compliment." },
+        "dailyTip": { "type": "string", "description": "Daily confidence tip." }
+      },
+      "required": ["date", "dailyQuote", "dailyCompliment", "dailyTip"]
+    },
+    "AppSetting": {
+      "title": "AppSetting",
+      "description": "Remote app configuration and announcement banner.",
+      "type": "object",
+      "properties": {
+        "version": { "type": "string", "description": "Latest app version string." },
+        "maintenanceMode": { "type": "boolean", "description": "Whether maintenance banner is enabled." },
+        "announcement": { "type": "string", "description": "Announcement text shown inside app." },
+        "minimumSupportedVersion": { "type": "string", "description": "Minimum supported app version." }
+      },
+      "required": ["version", "maintenanceMode", "announcement", "minimumSupportedVersion"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Private user profiles and preferences."
+    },
+    "/quotes/{quoteId}": {
+      "schema": { "$ref": "#/entities/Quote" },
+      "description": "Curated quotes library readable by signed-in users."
+    },
+    "/compliments/{complimentId}": {
+      "schema": { "$ref": "#/entities/Compliment" },
+      "description": "Curated compliments library readable by signed-in users."
+    },
+    "/conversation_tips/{tipId}": {
+      "schema": { "$ref": "#/entities/ConversationTip" },
+      "description": "Curated conversation tips readable by signed-in users."
+    },
+    "/favourites/{favouriteId}": {
+      "schema": { "$ref": "#/entities/Favourite" },
+      "description": "Per-user saved favourites isolated by userId."
+    },
+    "/user_history/{historyId}": {
+      "schema": { "$ref": "#/entities/UserHistory" },
+      "description": "Per-user Alex conversation history isolated by userId."
+    },
+    "/daily_content/{date}": {
+      "schema": { "$ref": "#/entities/DailyContent" },
+      "description": "Daily featured quote, compliment, and confidence tip."
+    },
+    "/app_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSetting" },
+      "description": "Remote version info and announcements."
+    }
+  }
+}
